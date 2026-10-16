@@ -6,9 +6,19 @@
  "name":"tileset",
  "spacing":0,
  "tilecount":600,
- "tiledversion":"1.9.2",
+ "tiledversion":"1.12.2-2-geb83ddb9",
  "tileheight":16,
+ "tiles":[
+        {
+         "id":31,
+         "properties":[
+                {
+                 "name":"solid",
+                 "type":"bool",
+                 "value":true
+                }]
+        }],
  "tilewidth":16,
  "type":"tileset",
- "version":"1.9"
+ "version":"1.11"
 }

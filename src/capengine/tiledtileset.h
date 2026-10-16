@@ -13,6 +13,14 @@ namespace CapEngine {
 
 class TiledTileset final {
    public:
+    class Tile final {
+       public:
+        using PropertyValue = std::variant<bool, std::string, int>;
+
+        int gid;
+        std::map<std::string, PropertyValue> properties;
+    };
+
     explicit TiledTileset(std::string in_name, const jsoncons::json& in_data, int in_firstGid,
                           std::optional<std::filesystem::path> in_path = std::nullopt);
 
@@ -28,6 +36,7 @@ class TiledTileset final {
     void loadTexture();
     std::optional<Texture*> texture();
     [[nodiscard]] Rectangle tileRect(int tileId) const;
+    [[nodiscard]] const std::map<int, Tile>& tiles() const;
 
     void drawTile(uint32_t in_gid, Texture* io_texture, int in_x, int in_y,
                   std::optional<int> in_destWidth = std::nullopt, std::optional<int> in_destHeight = std::nullopt);
@@ -42,7 +51,8 @@ class TiledTileset final {
     int m_tileHeight{0};
     int m_tileWidth{0};
     TexturePtr m_texture;
+    std::map<int, Tile> m_tiles;
 };
-} // namespace CapEngine
+}  // namespace CapEngine
 
 #endif /* CAPENGINE_TILEDTILESET_H */

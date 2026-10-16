@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <jsoncons/json.hpp>
+#include <variant>
 
 #include "testutils.h"
 
@@ -25,6 +26,20 @@ TEST(TiledTilesetTest, TestConstructor)
     ASSERT_EQ(480, tileset.imageWidth());
     ASSERT_EQ(320, tileset.imageHeight());
     ASSERT_EQ(1, tileset.firstGid());
+
+    const auto& tiles = tileset.tiles();
+    // there are 6 tiles but only 1 has a property so
+    // tiled only adds one tile in the array
+    ASSERT_EQ(1, tiles.size());
+
+    auto&& tile = tiles.at(31);
+    ASSERT_EQ(1, tile.properties.size());
+
+    ASSERT_TRUE(tile.properties.contains("solid"));
+    auto value = tile.properties.at("solid");
+
+    ASSERT_TRUE(std::holds_alternative<bool>(value));
+    ASSERT_TRUE(std::get<bool>(value));
 }
 
 TEST(TiledTilesetTest, TestLoadTexture)
