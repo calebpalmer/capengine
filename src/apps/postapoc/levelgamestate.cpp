@@ -94,6 +94,10 @@ void LevelGameState::update(double in_ms)
     m_player->updateInPlace(in_ms);
 
     // do collision detection
+
+    // tile collision detection.
+    // I need to be able to get the tiles that the player is colliding with
+    // and check their properties to see if there is a solid=true
 }
 
 void LevelGameState::render()

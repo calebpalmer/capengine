@@ -74,14 +74,14 @@ void TiledMap::loadJson(const jsoncons::json& in_json)
             if (!i.contains("firstgid")) {
                 BOOST_THROW_EXCEPTION(CapEngineException{"tileset missing firstGid property"});
             }
-            m_tilesets.push_back(std::make_unique<TiledTileset>(
-                TiledTileset::create(i.at("source").as<std::string>(), tilesetPath, i.at("firstgid").as<int>())));
+            m_tilesets.push_back(std::make_unique<TiledTileset>(TiledTileset::create(
+                i.at("source").as<std::string>(), tilesetPath, i.at("firstgid").as<unsigned int>())));
         }
         else {
             if (!i.contains("firstgid")) {
                 BOOST_THROW_EXCEPTION(CapEngineException{"tileset missing firstGid property"});
             }
-            m_tilesets.push_back(std::make_unique<TiledTileset>("", i, i["firstgid"].as<int>(), this->m_path));
+            m_tilesets.push_back(std::make_unique<TiledTileset>("", i, i["firstgid"].as<unsigned int>(), this->m_path));
         }
     }
 

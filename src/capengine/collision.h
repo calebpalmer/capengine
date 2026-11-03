@@ -7,36 +7,12 @@
 #include <vector>
 
 #include "captypes.h"
+#include "rectangle.h"
 #include "vector.h"
 
 namespace CapEngine {
 
-//! class to  represent a 2D rectangle
-class Rectangle {
-   public:
-    double x;
-    double y;
-    double width;
-    double height;
-
-    Rectangle();
-    Rectangle(double xIn, double yIn, double widthIn, double heightIn);
-    Rectangle(const Rect& rect);
-
-    friend bool operator==(const Rectangle& in_lhs, const Rectangle& in_rhs);
-
-    [[nodiscard]] Rect toRect() const;
-};
-
-Rectangle join(const Rectangle& in_left, const Rectangle& in_right);
-
-//! structure to represent a 2D point.
-struct Point {
-    double x = 0;
-    double y = 0;
-
-    bool operator==(const Point&) const = default;
-};
+class TiledMap;
 
 enum CollisionType {
     COLLISION_NONE,
@@ -107,12 +83,18 @@ std::vector<PixelCollision> detectBitmapCollisions(std::vector<std::pair<Collisi
 std::vector<PixelCollision> detectBitmapCollisionsWithTangents(
     std::vector<std::pair<CollisionType, Rectangle>> const& in_rects, const Surface* in_bitmapSurface);
 
+// tiled collisions
+struct TileCollision {
+    int tileGid;
+    Rectangle tileRect;
+};
+
+std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const TiledMap& in_map);
+
 // resolving collisions
 Rectangle resolveInteriorCollision(Rectangle const& r1, Rectangle const& r2, CollisionType collisionType);
 
 // operators
-std::ostream& operator<<(std::ostream& stream, const CapEngine::Point& point);
-std::ostream& operator<<(std::ostream& stream, const CapEngine::Rectangle& rectangle);
 std::ostream& operator<<(std::ostream& stream, const CapEngine::CollisionType& collisionTyoe);
 std::ostream& operator<<(std::ostream& stream, const CapEngine::PixelCollision& pixelCollision);
 std::ostream& operator<<(std::ostream& stream, const CapEngine::CollisionClass& collisionClass);

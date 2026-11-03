@@ -10,7 +10,7 @@ find_package(gsl-lite)
 
 # capengine
 add_library(capengine SHARED
-  Point2d.cpp Time.cpp VideoManager.cpp EventDispatcher.cpp vector.cpp matrix.cpp collision.cpp fontmanager.cpp
+  Point2d.cpp Time.cpp VideoManager.cpp EventDispatcher.cpp vector.cpp matrix.cpp collision.cpp rectangle.cpp fontmanager.cpp
   capcommon.cpp numbergenerator.cpp pcm.cpp soundplayer.cpp filesystem.cpp tileset.cpp map2d.cpp logger.cpp timestep.cpp
   scanconvert.cpp xml_parser.cpp asset_manager.cpp mouse.cpp locator.cpp textbutton.cpp gameobject.cpp game_management.cpp
   runner.cpp platformermap.cpp colour.cpp button_group.cpp controller.cpp physics.cpp IEventSubscriber.cpp
@@ -23,7 +23,13 @@ add_library(capengine SHARED
   boxcollider.cpp rigidbodycomponent.cpp placeholdergraphics.cpp keyboard.cpp vectorcollisionlayer.h sdlutils.cpp
   components.cpp gamestate.cpp animatorv2.cpp tiledscene.cpp tiledmap.cpp tiledtileset.cpp tiledtilelayer.cpp tiledobjectgroup.cpp
   tiledcustomproperty.cpp logging.cpp
-  )
+)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+   target_compile_options(capengine PRIVATE -Wall -Wextra)
+ elseif(MSVC)
+   target_compile_options(capengine PRIVATE /W4)
+ endif()
 
 target_include_directories(
   capengine

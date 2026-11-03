@@ -9,7 +9,7 @@
 
 #include "camera2d.h"
 #include "captypes.h"
-#include "collision.h"
+#include "rectangle.h"
 #include "tiledtileset.h"
 
 namespace CapEngine

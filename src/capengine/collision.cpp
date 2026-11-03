@@ -3,95 +3,25 @@
 #include <algorithm>
 #include <boost/log/trivial.hpp>
 #include <boost/throw_exception.hpp>
+#include <cmath>
 #include <functional>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <variant>
+#include <boost/range/adaptor/reversed.hpp>
 
 #include "CapEngineException.h"
 #include "locator.h"
 #include "logging.h"
 #include "physics.h"
 #include "scanconvert.h"
+#include "tiledmap.h"
+#include "tiledtilelayer.h"
 
 using namespace std;
 
 namespace CapEngine {
-
-//! Default constructor.
-Rectangle::Rectangle()
-{
-}
-
-//! Constructor.
-/**
- \param xIn
-   The x-coordinate.
- \param yIn
-   The y-coordinate.
- \param widthIn
-   The width.
- \param heightIn
-   The height.
-*/
-Rectangle::Rectangle(double xIn, double yIn, double widthIn, double heightIn)
-    : x(xIn), y(yIn), width(widthIn), height(heightIn)
-{
-}
-
-//! Constructor from a Rect.
-/**
- \param rect
-   The Rect object.
-*/
-Rectangle::Rectangle(const Rect& rect) : x(rect.x), y(rect.y), width(rect.w), height(rect.h)
-{
-}
-
-//! Converts the Rectangle to a Rect.
-/**
- \return
-   The Rect object.
-*/
-Rect Rectangle::toRect() const
-{
-    return {static_cast<int>(std::round(x)), static_cast<int>(std::round(y)), static_cast<int>(std::round(width)),
-            static_cast<int>(std::round(height))};
-}
-
-//! Joins two rectangles together to make a single greater rectangle.
-/**
- \param in_left
-   The first rectangle.
- \param in_right
-   The second rectangle.
- \return
-   The joined rectangles.
-*/
-Rectangle join(const Rectangle& in_left, const Rectangle& in_right)
-{
-    // calculate x and y
-    Rectangle rect{in_left.x <= in_right.x ? in_left.x : in_right.x, in_left.y <= in_right.y ? in_left.y : in_right.y,
-                   0, 0};
-
-    // calculate width
-    if (in_left.x + in_left.width >= in_right.x + in_right.width) {
-        rect.width = in_left.x + in_left.width - rect.x;
-    }
-    else {
-        rect.width = in_right.x + in_right.width - rect.x;
-    }
-
-    // calculate height
-    if (in_left.y + in_left.height >= in_right.y + in_right.height) {
-        rect.height = in_left.y + in_left.height - rect.y;
-    }
-    else {
-        rect.height = in_right.y + in_right.height - rect.y;
-    }
-
-    return rect;
-}
 
 //! Detects if a point is within a rectangle.
 /**
@@ -240,9 +170,8 @@ std::optional<BoxCollision> detectBoxCollision(const Rectangle& a, const Rectang
     return boxCollision;
 }
 
-std::optional<BoxCollision> detectBoxCollisionWithContactManifold(
-    const Rectangle& a, const Rectangle& b, RepresentativePointMethod in_representativePointMethod,
-    bool in_preferLeftRight)
+std::optional<BoxCollision> detectBoxCollisionWithContactManifold(const Rectangle&, const Rectangle&,
+                                                                  RepresentativePointMethod, bool)
 {
     // TODO Contact manifold is a more accurate way to perform physics on collisions
     // It returns more than one representative contact point
@@ -727,6 +656,80 @@ std::vector<PixelCollision> detectBitmapCollisionsWithTangents(
     return pixelCollisionWithTangents;
 }
 
+std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const TiledMap& in_map)
+{
+    if (in_rect.x < 0 || in_rect.y < 0 || in_rect.x + in_rect.width > in_map.pixelWidth() ||
+        in_rect.y + in_rect.height > in_map.pixelHeight()) {
+        CAP_THROW(CapEngineException{"Rectangle does not fit within bounds of map"});
+    }
+
+    std::vector<TileCollision> collisions;
+
+    int tileWidth = in_map.tileWidth();
+    int tileHeight = in_map.tileHeight();
+    double tinyBuffer = 1e-6;
+
+    int minCol = std::floor(in_rect.x / tileWidth);
+    int minRow = std::floor(in_rect.y / tileHeight);
+    int maxCol = std::floor((in_rect.x + in_rect.width - tinyBuffer) / tileWidth);
+    int maxRow = std::floor((in_rect.y + in_rect.height - tinyBuffer) / tileHeight);
+    // tinyBuffer used to avoid off-by-one when the right/bottom edge sits exactly on a tile boundary
+
+    for (int row = minRow; row <= maxRow; row++) {
+        for (int col = minCol; col <= maxCol; col++) {
+            for (auto&& layer : in_map.layers()) {
+                // in_rect is bottom up but tiled is top-down so flip the row
+                int tiledRow = in_map.height() - 1 - row;
+
+                // Tiled layers don't necessarily span the entire map so we need to make sure that the tile is in the
+                // bounds of the layer.
+                if (tiledRow < layer.y() || tiledRow >= layer.y() + layer.height() || col < layer.x() ||
+                    col >= layer.x() + layer.width()) {
+                    continue;
+                }
+
+                int layerRow = tiledRow - layer.y();
+                int layerCol = col - layer.x();
+                int index = layerRow * layer.width() + layerCol;
+
+                // first use the tile index to find the global tiled id
+                // to use to lookup in the tilesets
+                CAP_THROW_ASSERT(static_cast<unsigned long>(index) < layer.data().size());
+                unsigned int raw = layer.data()[index];
+                TiledTileLayer::GlobalTileInfo globalTileInfo = getGlobalTileInfo(raw);
+                unsigned int gid = globalTileInfo.globalTileId;
+                if (gid == 0) {
+                    continue;
+                }
+
+                for (auto&& tileset : boost::adaptors::reverse(in_map.tilesets())) {
+                    CAP_THROW_NULL(tileset);
+                    if (tileset->firstGid() <= gid) {
+                        unsigned int localId = gid - tileset->firstGid();
+
+                        if (tileset->tiles().contains(localId)) {
+                            auto tile = tileset->tiles().at(localId);
+                            if (tile.properties.contains("solid")) {
+                                auto val = tile.properties.at("solid");
+                                if (std::holds_alternative<bool>(val) && std::get<bool>(val)) {
+                                    collisions.emplace_back(gid, Rectangle{static_cast<double>(col * tileWidth),
+                                                                           static_cast<double>(row * tileHeight),
+                                                                           static_cast<double>(tileWidth),
+                                                                           static_cast<double>(tileHeight)});
+                                }
+                            }
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    return collisions;
+}
+
 Rectangle resolveInteriorCollision(Rectangle const& r1, Rectangle const& r2, CollisionType collisionType)
 {
     if (collisionType == CollisionType::COLLISION_LEFT) {
@@ -843,55 +846,6 @@ std::ostream& operator<<(std::ostream& stream, const CollisionClass& collisionCl
 
     stream << repr;
     return stream;
-}
-
-//! Overload for streaming Point.
-/**
- \param stream
-   The output stream.
- \param point
-   The point object.
- \return
-   The output stream.
-*/
-std::ostream& operator<<(std::ostream& stream, const Point& point)
-{
-    stream << "Point{" << point.x << ", " << point.y << "}";
-    return stream;
-}
-
-//! Overload for streaming Rectangle.
-/**
- \param stream
-   The output stream.
- \param rectangle
-   The rectangle object.
- \return
-   The output stream.
-*/
-std::ostream& operator<<(std::ostream& stream, const Rectangle& rectangle)
-{
-    using namespace CapEngine;
-
-    stream << "Rectangle (" << rectangle.x << ", " << rectangle.y << ", " << rectangle.width << " x "
-           << rectangle.height << ")";
-
-    return stream;
-}
-
-//! Equality operator for Rectangle.
-/**
- \param in_lhs
-   The left-hand side rectangle.
- \param in_rhs
-   The right-hand side rectangle.
- \return
-   True if the rectangles are equal, false otherwise.
-*/
-bool operator==(const Rectangle& in_lhs, const Rectangle& in_rhs)
-{
-    return in_lhs.x == in_rhs.x && in_lhs.y == in_rhs.y && in_lhs.width == in_rhs.width &&
-           in_lhs.height == in_rhs.height;
 }
 
 }  // namespace CapEngine

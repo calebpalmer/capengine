@@ -1,16 +1,12 @@
 #include <capengine/tiledmap.h>
 
-#include <fstream>
-
 #include "gtest/gtest.h"
 #include "testutils.h"
 
-namespace CapEngine::testing
-{
+namespace CapEngine::testing {
 TEST(TiledMapTest, TestConstructor)
 {
-    std::filesystem::path mapPath =
-        CapEngine::testing::getTestFilePath() / "tiled" / "testmap.json";
+    std::filesystem::path mapPath = CapEngine::testing::getTestFilePath() / "tiled" / "testmap.json";
     CapEngine::TiledMap map(mapPath);
     ASSERT_EQ(16, map.tileWidth());
     ASSERT_EQ(16, map.tileHeight());

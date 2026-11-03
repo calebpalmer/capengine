@@ -2,7 +2,9 @@
 
 #include <optional>
 
+#include "../tiledmap.h"
 #include "../collision.h"
+#include "testutils.h"
 
 namespace CapEngine::testing {
 
@@ -375,6 +377,54 @@ TEST(CollisionTest, TestResolveInteriorCollision)
 
         Rectangle resolvedA = resolveInteriorCollision(a, b, CollisionType::COLLISION_RIGHT);
         ASSERT_EQ((Rectangle{20.0, 4.0, 2.0, 2.0}), resolvedA);
+    }
+}
+
+TEST(CollisionTest, TestDetectTileCollision)
+{
+    std::filesystem::path mapPath = CapEngine::testing::getTestFilePath() / "tiled" / "testcollisionsmap.tmj";
+    CapEngine::TiledMap map(mapPath);
+
+    // No collision, perfect tile alignment
+    {
+        Rectangle rect{0.0, 0.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(0, tileCollisions.size());
+    }
+
+    // No collision, imperfect tile alignment
+    {
+        Rectangle rect{8.0, 8.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(0, tileCollisions.size());
+    }
+
+    // No collision, perfect tile alignment, touching corner
+    {
+        Rectangle rect{16.0, 16.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(0, tileCollisions.size());
+    }
+
+    // No collision, perfect tile alignment, touching side side
+    {
+        Rectangle rect{16.0, 32.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(0, tileCollisions.size());
+    }
+
+    // No collision, perfect tile alignment, touching bottom side
+    {
+        Rectangle rect{32.0, 16.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(0, tileCollisions.size());
+    }
+
+    // One collision, perfect tile alignment
+    {
+        Rectangle rect{32.0, 32.0, 32.0, 32.0};
+        std::vector<TileCollision> tileCollisions = detectTileCollision(rect, map);
+        ASSERT_EQ(1, tileCollisions.size());
     }
 }
 

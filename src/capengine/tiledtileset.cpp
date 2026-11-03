@@ -16,7 +16,7 @@ namespace CapEngine {
 
 TiledTileset::TiledTileset(std::string in_name, const jsoncons::json& in_data, int in_firstGid,
                            std::optional<std::filesystem::path> in_path)
-    : m_name(std::move(in_name)), m_texture(getNullTexturePtr()), m_path(std::move(in_path)), m_firstGid(in_firstGid)
+    : m_name(std::move(in_name)), m_path(std::move(in_path)), m_firstGid(in_firstGid), m_texture(getNullTexturePtr())
 {
     if (m_path) {
         m_image = m_path->parent_path() / in_data["image"].as<std::string>();
@@ -40,7 +40,7 @@ TiledTileset::TiledTileset(std::string in_name, const jsoncons::json& in_data, i
 
     if (in_data.contains("tiles")) {
         for (auto&& tile : in_data["tiles"].array_range()) {
-            auto gid = tile["id"].as<int>();
+            auto gid = tile["id"].as<unsigned int>();
             std::map<std::string, Tile::PropertyValue> properties;
             if (tile.contains("properties")) {
                 for (auto&& property : tile["properties"].array_range()) {
@@ -76,10 +76,12 @@ const std::string& TiledTileset::name() const
 {
     return m_name;
 }
-int TiledTileset::firstGid() const
+
+unsigned int TiledTileset::firstGid() const
 {
     return m_firstGid;
 }
+
 int TiledTileset::imageWidth() const
 {
     return m_imageWidth;
@@ -110,11 +112,10 @@ std::optional<Texture*> TiledTileset::texture()
     return m_texture.get();
 }
 
-Rectangle TiledTileset::tileRect(int in_tileId) const
+Rectangle TiledTileset::tileRect(unsigned int in_tileId) const
 {
-    int tileId = in_tileId - m_firstGid;
-    int xTile = in_tileId % (this->imageWidth() / this->tileWidth());
-    int yTile = in_tileId / (this->imageWidth() / this->tileWidth());
+    unsigned int xTile = in_tileId % (this->imageWidth() / this->tileWidth());
+    unsigned int yTile = in_tileId / (this->imageWidth() / this->tileWidth());
 
     return Rectangle{static_cast<double>(xTile * this->tileWidth()), static_cast<double>(yTile * this->tileHeight()),
                      static_cast<double>(this->tileWidth()), static_cast<double>(this->tileHeight())};
@@ -143,7 +144,7 @@ void TiledTileset::drawTile(uint32_t in_gid, Texture* io_texture, int in_x, int 
     Locator::getVideoManager().drawTexture(io_texture, m_texture.get(), dstRect, srcRect);
 }
 
-const std::map<int, TiledTileset::Tile>& TiledTileset::tiles() const
+const std::map<unsigned int, TiledTileset::Tile>& TiledTileset::tiles() const
 {
     return m_tiles;
 }

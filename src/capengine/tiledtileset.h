@@ -1,7 +1,7 @@
 #ifndef CAPENGINE_TILEDTILESET_H
 #define CAPENGINE_TILEDTILESET_H
 
-#include "collision.h"
+#include "rectangle.h"
 #include "captypes.h"
 
 #include <filesystem>
@@ -17,7 +17,7 @@ class TiledTileset final {
        public:
         using PropertyValue = std::variant<bool, std::string, int>;
 
-        int gid;
+        unsigned int gid;
         std::map<std::string, PropertyValue> properties;
     };
 
@@ -28,15 +28,15 @@ class TiledTileset final {
 
     [[nodiscard]] const std::string& name() const;
     [[nodiscard]] const std::string& image() const;
-    [[nodiscard]] int firstGid() const;
+    [[nodiscard]] unsigned int firstGid() const;
     [[nodiscard]] int imageHeight() const;
     [[nodiscard]] int imageWidth() const;
     [[nodiscard]] int tileHeight() const;
     [[nodiscard]] int tileWidth() const;
     void loadTexture();
     std::optional<Texture*> texture();
-    [[nodiscard]] Rectangle tileRect(int tileId) const;
-    [[nodiscard]] const std::map<int, Tile>& tiles() const;
+    [[nodiscard]] Rectangle tileRect(unsigned int tileId) const;
+    [[nodiscard]] const std::map<unsigned int, Tile>& tiles() const;
 
     void drawTile(uint32_t in_gid, Texture* io_texture, int in_x, int in_y,
                   std::optional<int> in_destWidth = std::nullopt, std::optional<int> in_destHeight = std::nullopt);
@@ -45,13 +45,13 @@ class TiledTileset final {
     std::string m_name;
     std::optional<std::filesystem::path> m_path;
     std::string m_image;
-    int m_firstGid{0};
+    unsigned int m_firstGid{0};
     int m_imageHeight{0};
     int m_imageWidth{0};
     int m_tileHeight{0};
     int m_tileWidth{0};
     TexturePtr m_texture;
-    std::map<int, Tile> m_tiles;
+    std::map<unsigned int, Tile> m_tiles;
 };
 }  // namespace CapEngine
 
