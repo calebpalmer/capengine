@@ -89,7 +89,7 @@ struct TileCollision {
     Rectangle tileRect;
 };
 
-std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const TiledMap& in_map);
+std::vector<TileCollision> detectTileCollisions(const Rectangle& in_rect, const TiledMap& in_map);
 
 // resolving collisions
 Rectangle resolveInteriorCollision(Rectangle const& r1, Rectangle const& r2, CollisionType collisionType);

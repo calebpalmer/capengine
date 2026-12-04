@@ -16,25 +16,25 @@ const jsoncons::json kTestObjects = jsoncons::json::parse(R"(
 "objects":
   [
     {
-      "class":"superclass",
+      "type":"superclass",
       "height": 120.0,
       "id":1,
       "name":"superobject",
       "rotation":0,
       "visible":true,
       "width":150.0,
-      "x":103.2,
-          "y":244.4,
-          "properties":[
-              {
-                  "name":"capengine-font-ttf",
-                      "type":"string",
-                      "value":"tahoma.ttf"
-              }
-          ]
+      "x": 103.2,
+      "y": 0.0,
+      "properties":[
+        {
+         "name":"capengine-font-ttf",
+         "type":"string",
+         "value":"tahoma.ttf"
+        }
+     ]
     },
     {
-      "class":"superclass",
+      "type":"superclass",
       "height": 120.0,
       "id":2,
       "name":"superobject2",
@@ -45,7 +45,7 @@ const jsoncons::json kTestObjects = jsoncons::json::parse(R"(
       "y":44.4
     },
     {
-      "class":"subclass",
+      "type":"subclass",
       "height": 100.0,
       "id":3,
       "name":"sadsubobject",
@@ -64,7 +64,7 @@ TEST(TiledObjectGroupTest, TestObjectFromJson)
 {
     jsoncons::json objectJson = jsoncons::json::parse(R"(
 {
-  "class":"superclass",
+  "type":"superclass",
   "height": 120.0,
   "id":1,
   "name":"superobject",
@@ -72,17 +72,18 @@ TEST(TiledObjectGroupTest, TestObjectFromJson)
   "visible":true,
   "width":150.0,
   "x":103.2,
-  "y":244.4
+  "y":0.0
 })");
 
-    TiledObjectGroup::Object object{objectJson};
+    const int dummyMapHeight = 320;
+    TiledObjectGroup::Object object{objectJson, dummyMapHeight};
     ASSERT_EQ(object.class_, "superclass");
     ASSERT_EQ(object.name, "superobject");
     ASSERT_EQ(object.visible, true);
     ASSERT_EQ(object.width, 150.0);
     ASSERT_EQ(object.height, 120.0);
     ASSERT_EQ(object.x, 103.2);
-    ASSERT_EQ(object.y, 244.4);
+    ASSERT_EQ(object.y, 200);
 }
 
 TEST(TiledObjectGroupTest, TestObjectGroupFromJson)
@@ -108,7 +109,9 @@ TEST(TiledObjectGroupTest, TestObjectGroupFromJson)
 TEST(TileOBjectGroupTest, TestFindObjectByName)
 {
     std::vector<std::unique_ptr<TiledTileset>> tilesets;
-    TiledObjectGroup objectGroup{kTestObjects, 64, 64, tilesets};
+    const int dummyMapWidth = 64;
+    const int dummyMapHeight = 320;
+    TiledObjectGroup objectGroup{kTestObjects, dummyMapWidth, dummyMapHeight, tilesets};
 
     auto maybeObject = objectGroup.objectByName("superobject");
     ASSERT_TRUE(maybeObject.has_value());
@@ -119,7 +122,7 @@ TEST(TileOBjectGroupTest, TestFindObjectByName)
     ASSERT_EQ(object.width, 150.0);
     ASSERT_EQ(object.height, 120.0);
     ASSERT_EQ(object.x, 103.2);
-    ASSERT_EQ(object.y, 244.4);
+    ASSERT_EQ(object.y, 200.0);
 
     auto maybeObject2 = objectGroup.objectByName("superobject2");
     ASSERT_TRUE(maybeObject2.has_value());
@@ -130,7 +133,7 @@ TEST(TileOBjectGroupTest, TestFindObjectByName)
     ASSERT_EQ(object2.width, 150.0);
     ASSERT_EQ(object2.height, 120.0);
     ASSERT_EQ(object2.x, 203.2);
-    ASSERT_EQ(object2.y, 44.4);
+    ASSERT_EQ(object2.y, 155.6);
 
     auto maybeObject3 = objectGroup.objectByName("sadsubobject");
     ASSERT_TRUE(maybeObject3.has_value());
@@ -141,7 +144,7 @@ TEST(TileOBjectGroupTest, TestFindObjectByName)
     ASSERT_EQ(object3.width, 80.0);
     ASSERT_EQ(object3.height, 100.0);
     ASSERT_EQ(object3.x, 10.0);
-    ASSERT_EQ(object3.y, 90.0);
+    ASSERT_EQ(object3.y, 130.0);
 
     // test object not found
     auto maybeObject4 = objectGroup.objectByName("notfound");

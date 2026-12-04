@@ -2,6 +2,7 @@
 #define PA_GAMEEVENTS_H
 
 #include <capengine/gameevent.h>
+#include <capengine/tiledobjectgroup.h>
 
 namespace PA {
 

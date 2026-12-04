@@ -1,11 +1,11 @@
 # main
 add_executable(postapoc
   main.cpp
+  inputcontroller.cpp
   levelgamestate.cpp
   playergraphicscomponent.cpp
   playerphysicscomponent.cpp
   playerinputcomponent.cpp
-  inputcontroller.cpp
 )
 
 # submodule dependencies

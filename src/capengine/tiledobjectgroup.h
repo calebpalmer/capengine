@@ -63,7 +63,8 @@ class TiledObjectGroup {
         std::optional<uint32_t> gid;                  //!< Optional global tile ID if this is a tile object
         std::vector<TiledCustomProperty> properties;  //!< Custom properties attached to this object
 
-        explicit Object(const jsoncons::json& in_json);
+        explicit Object(const jsoncons::json& in_json, int in_mapHeight);
+        [[nodiscard]] Rectangle rect() const;
     };
 
     explicit TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidth, int in_mapHeight,

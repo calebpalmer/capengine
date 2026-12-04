@@ -16,6 +16,6 @@ TEST(TiledMapTest, TestConstructor)
     ASSERT_EQ(1, map.layers().size());
 
     auto const& objectGroups = map.objectGroups();
-    ASSERT_EQ(1, objectGroups.size());
+    ASSERT_EQ(2, objectGroups.size());
 }
 }  // namespace CapEngine::testing

@@ -7,6 +7,7 @@
 #include <apps/postapoc/playerphysicscomponent.h>
 #include <capengine/CapEngineException.h>
 #include <capengine/collision.h>
+#include <capengine/components.h>
 #include <capengine/locator.h>
 #include <capengine/logger.h>
 #include <capengine/logging.h>
@@ -34,8 +35,8 @@ std::unique_ptr<CapEngine::GameObject> makePlayer(const CapEngine::TiledMap& in_
     playerObject->addComponent(std::make_shared<PlayerGraphicsComponent>());
     playerObject->addComponent(std::make_shared<PlayerInputComponent>());
     playerObject->addComponent(std::make_shared<PlayerPhysicsComponent>());
-    playerObject->addComponent(
-        std::make_shared<CapEngine::BoxCollider>(CapEngine::Rectangle{0.0, 0.0, kPlayerWidth, kPlayerHeight}));
+    playerObject->addComponent(std::make_shared<CapEngine::BoxCollider>(
+        CapEngine::Rectangle{0.0, 0.0, kPlayerWidth, kPlayerHeight}, CapEngine::Anchor::BottomLeft));
 
     auto objectGroup = in_map.objectGroupByName(kObjectsObjectGroupName);
     CAP_THROW_ASSERT(objectGroup.has_value(), "objects object layer missing from map");
@@ -44,8 +45,9 @@ std::unique_ptr<CapEngine::GameObject> makePlayer(const CapEngine::TiledMap& in_
     CAP_THROW_ASSERT(playerPositionObject.has_value(), "player start missing from map");
 
     // position from tiled is bottom center and its y-down
-    CapEngine::Vector initialPosition{playerPositionObject->x - (kPlayerWidth / 2.0),
-                                      objectGroup->get().tiledToWorldY(playerPositionObject->y)};
+    // CapEngine::Vector initialPosition{playerPositionObject->x - (kPlayerWidth / 2.0),
+    //                                   objectGroup->get().tiledToWorldY(playerPositionObject->y)};
+    CapEngine::Vector initialPosition{playerPositionObject->x - (kPlayerWidth / 2.0), playerPositionObject->y};
     playerObject->setPosition(initialPosition);  // Set initial position
     playerObject->setObjectState(CapEngine::GameObject::ObjectState::Starting);
 
@@ -96,8 +98,14 @@ void LevelGameState::update(double in_ms)
     // do collision detection
 
     // tile collision detection.
-    // I need to be able to get the tiles that the player is colliding with
-    // and check their properties to see if there is a solid=true
+    assert(m_map != nullptr);
+    std::vector<CapEngine::TileCollision> tileCollisions =
+        CapEngine::detectTileCollisions(m_player->boundingPolygon(), *m_map);
+    if (tileCollisions.size() > 0) {
+        m_player->setPosition(m_player->getPreviousPosition());
+    }
+
+    // check map event triggers
 }
 
 void LevelGameState::render()

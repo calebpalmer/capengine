@@ -656,11 +656,12 @@ std::vector<PixelCollision> detectBitmapCollisionsWithTangents(
     return pixelCollisionWithTangents;
 }
 
-std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const TiledMap& in_map)
+std::vector<TileCollision> detectTileCollisions(const Rectangle& in_rect, const TiledMap& in_map)
 {
     if (in_rect.x < 0 || in_rect.y < 0 || in_rect.x + in_rect.width > in_map.pixelWidth() ||
         in_rect.y + in_rect.height > in_map.pixelHeight()) {
-        CAP_THROW(CapEngineException{"Rectangle does not fit within bounds of map"});
+        BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::warning)
+            << "Rectangle does not fit within bounds of map. " << in_rect;
     }
 
     std::vector<TileCollision> collisions;
@@ -681,8 +682,8 @@ std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const T
                 // in_rect is bottom up but tiled is top-down so flip the row
                 int tiledRow = in_map.height() - 1 - row;
 
-                // Tiled layers don't necessarily span the entire map so we need to make sure that the tile is in the
-                // bounds of the layer.
+                // Tiled layers don't necessarily span the entire map so we need to make sure that the tile is in
+                // the bounds of the layer.
                 if (tiledRow < layer.y() || tiledRow >= layer.y() + layer.height() || col < layer.x() ||
                     col >= layer.x() + layer.width()) {
                     continue;
@@ -730,122 +731,122 @@ std::vector<TileCollision> detectTileCollision(const Rectangle& in_rect, const T
     return collisions;
 }
 
-Rectangle resolveInteriorCollision(Rectangle const& r1, Rectangle const& r2, CollisionType collisionType)
-{
-    if (collisionType == CollisionType::COLLISION_LEFT) {
-        return Rectangle{r2.x, r1.y, r1.width, r1.height};
-    }
-    if (collisionType == CollisionType::COLLISION_RIGHT) {
-        return Rectangle{r1.x - ((r1.x + r1.width) - (r2.x + r2.width)), r1.y, r1.width, r1.height};
-    }
-    if (collisionType == CollisionType::COLLISION_TOP) {
-        return Rectangle{r1.x, r1.y - ((r1.y + r1.height) - (r2.y + r2.height)), r1.width, r1.height};
-    }
-    if (collisionType == CollisionType::COLLISION_BOTTOM) {
-        return Rectangle{r1.x, r2.y, r1.width, r1.height};
-    }
+    Rectangle resolveInteriorCollision(Rectangle const& r1, Rectangle const& r2, CollisionType collisionType)
+    {
+        if (collisionType == CollisionType::COLLISION_LEFT) {
+            return Rectangle{r2.x, r1.y, r1.width, r1.height};
+        }
+        if (collisionType == CollisionType::COLLISION_RIGHT) {
+            return Rectangle{r1.x - ((r1.x + r1.width) - (r2.x + r2.width)), r1.y, r1.width, r1.height};
+        }
+        if (collisionType == CollisionType::COLLISION_TOP) {
+            return Rectangle{r1.x, r1.y - ((r1.y + r1.height) - (r2.y + r2.height)), r1.width, r1.height};
+        }
+        if (collisionType == CollisionType::COLLISION_BOTTOM) {
+            return Rectangle{r1.x, r2.y, r1.width, r1.height};
+        }
 
-    return Rectangle{};
-}
-
-//! Overload for streaming CollisionType.
-/**
- \param stream
-   The output stream.
- \param collisionType
-   The collision type.
- \return
-   The output stream.
-*/
-std::ostream& operator<<(std::ostream& stream, const CollisionType& collisionType)
-{
-    using namespace CapEngine;
-
-    std::string repr;
-
-    switch (collisionType) {
-        case COLLISION_NONE:
-            repr = "COLLISION_NONE";
-            break;
-        case COLLISION_GENERAL:
-            repr = "COLLISION_GENERAL";
-            break;
-        case COLLISION_ONX:
-            repr = "COLLISION_ONX";
-            break;
-        case COLLISION_ONY:
-            repr = "COLLISION_ONY";
-            break;
-        case COLLISION_LEFT:
-            repr = "COLLISION_LEFT";
-            break;
-        case COLLISION_RIGHT:
-            repr = "COLLISION_RIGHT";
-            break;
-        case COLLISION_TOP:
-            repr = "COLLISION_TOP";
-            break;
-        case COLLISION_BOTTOM:
-            repr = "COLLISION_BOTTOM";
-            break;
-    }
-    stream << repr;
-    return stream;
-}
-
-//! Overload for streaming PixelCollision.
-/**
- \param stream
-   The output stream.
- \param pixelCollision
-   The pixel collision object.
- \return
-   The output stream.
-*/
-std::ostream& operator<<(std::ostream& stream, const PixelCollision& pixelCollision)
-{
-    std::ostringstream repr;
-    repr << pixelCollision.collisionType << " @ " << pixelCollision.collisionPoint;
-
-    stream << repr.str();
-    return stream;
-}
-
-//! Overload for streaming CollisionClass.
-/**
- \param stream
-   The output stream.
- \param collisionClass
-   The collision class.
- \return
-   The output stream.
-*/
-std::ostream& operator<<(std::ostream& stream, const CollisionClass& collisionClass)
-{
-    using namespace CapEngine;
-
-    std::string repr;
-
-    switch (collisionClass) {
-        case COLLISION_UNKNOWN:
-            repr = "COLLISION_UNKNOWN";
-            break;
-        case COLLISION_WALL:
-            repr = "COLLISION_WALL";
-            break;
-        case COLLISION_PROJECTILE:
-            repr = "COLLISION_PROJECTILE";
-            break;
-        case COLLISION_ENTITY:
-            repr = "COLLISION_ENTITY";
-            break;
-        case COLLISION_BITMAP:
-            repr = "COLLISION_BITMAP";
-            break;
+        return Rectangle{};
     }
 
-    stream << repr;
-    return stream;
-}
+    //! Overload for streaming CollisionType.
+    /**
+     \param stream
+       The output stream.
+     \param collisionType
+       The collision type.
+     \return
+       The output stream.
+    */
+    std::ostream& operator<<(std::ostream& stream, const CollisionType& collisionType)
+    {
+        using namespace CapEngine;
+
+        std::string repr;
+
+        switch (collisionType) {
+            case COLLISION_NONE:
+                repr = "COLLISION_NONE";
+                break;
+            case COLLISION_GENERAL:
+                repr = "COLLISION_GENERAL";
+                break;
+            case COLLISION_ONX:
+                repr = "COLLISION_ONX";
+                break;
+            case COLLISION_ONY:
+                repr = "COLLISION_ONY";
+                break;
+            case COLLISION_LEFT:
+                repr = "COLLISION_LEFT";
+                break;
+            case COLLISION_RIGHT:
+                repr = "COLLISION_RIGHT";
+                break;
+            case COLLISION_TOP:
+                repr = "COLLISION_TOP";
+                break;
+            case COLLISION_BOTTOM:
+                repr = "COLLISION_BOTTOM";
+                break;
+        }
+        stream << repr;
+        return stream;
+    }
+
+    //! Overload for streaming PixelCollision.
+    /**
+     \param stream
+       The output stream.
+     \param pixelCollision
+       The pixel collision object.
+     \return
+       The output stream.
+    */
+    std::ostream& operator<<(std::ostream& stream, const PixelCollision& pixelCollision)
+    {
+        std::ostringstream repr;
+        repr << pixelCollision.collisionType << " @ " << pixelCollision.collisionPoint;
+
+        stream << repr.str();
+        return stream;
+    }
+
+    //! Overload for streaming CollisionClass.
+    /**
+     \param stream
+       The output stream.
+     \param collisionClass
+       The collision class.
+     \return
+       The output stream.
+    */
+    std::ostream& operator<<(std::ostream& stream, const CollisionClass& collisionClass)
+    {
+        using namespace CapEngine;
+
+        std::string repr;
+
+        switch (collisionClass) {
+            case COLLISION_UNKNOWN:
+                repr = "COLLISION_UNKNOWN";
+                break;
+            case COLLISION_WALL:
+                repr = "COLLISION_WALL";
+                break;
+            case COLLISION_PROJECTILE:
+                repr = "COLLISION_PROJECTILE";
+                break;
+            case COLLISION_ENTITY:
+                repr = "COLLISION_ENTITY";
+                break;
+            case COLLISION_BITMAP:
+                repr = "COLLISION_BITMAP";
+                break;
+        }
+
+        stream << repr;
+        return stream;
+    }
 
 }  // namespace CapEngine

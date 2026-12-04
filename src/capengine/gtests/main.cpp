@@ -12,6 +12,7 @@
 #include "test_tiledobjectgroup.h"
 #include "test_tiledtilelayer.h"
 #include "test_tiledtileset.h"
+#include "tiledutils_test.h"
 #include "testenvironment.h"
 
 int main(int argc, char** argv)

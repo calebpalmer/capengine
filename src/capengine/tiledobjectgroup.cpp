@@ -11,6 +11,7 @@
 #include "jsoncons/basic_json.hpp"
 #include "locator.h"
 #include "logging.h"
+#include "rectangle.h"
 #include "tiledcustomproperty.h"
 
 namespace CapEngine {
@@ -103,15 +104,15 @@ TiledObjectGroup::Text::Text(const jsoncons::json& in_json)
  * \brief Constructs Object from JSON data.
  * \param in_json The JSON representation of the object.
  */
-TiledObjectGroup::Object::Object(const jsoncons::json& in_json)
+TiledObjectGroup::Object::Object(const jsoncons::json& in_json, int in_mapHeight)
     : id(in_json["id"].as_string()),
       name(in_json.get_value_or<std::optional<std::string>>("name", std::nullopt)),
-      class_(in_json.get_value_or<std::optional<std::string>>("class", std::nullopt)),
+      class_(in_json.get_value_or<std::optional<std::string>>("type", std::nullopt)),  // In the ui its "class"
       visible(in_json["visible"].as_bool()),
       width(in_json["width"].as_double()),
       height(in_json["height"].as_double()),
       x(in_json["x"].as_double()),
-      y(in_json["y"].as_double())  // tiled uses the bottom left as the origin but we want the top left
+      y(in_json["y"].as_double())
 {
     if (in_json.contains("text")) {
         text = std::make_optional<Text>(in_json["text"]);
@@ -124,6 +125,10 @@ TiledObjectGroup::Object::Object(const jsoncons::json& in_json)
         // layer.
         y = y - height;
     }
+    else {
+        // object is in y-down. Lets flip it.
+        y = in_mapHeight - (y + height);
+    }
 
     if (in_json.contains("properties")) {
         for (const auto& property : in_json["properties"].array_range()) {
@@ -133,6 +138,11 @@ TiledObjectGroup::Object::Object(const jsoncons::json& in_json)
     }
 
     BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::debug) << "Loaded object with id " << id;
+}
+
+Rectangle TiledObjectGroup::Object::rect() const
+{
+    return Rectangle{x, y, width, height};
 }
 
 /**
@@ -160,7 +170,7 @@ TiledObjectGroup::TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidt
     }
 
     for (const auto& objectJson : in_data["objects"].array_range()) {
-        Object object{objectJson};
+        Object object{objectJson, m_mapHeight};
         // std::string key = object.name != std::nullopt ? *(object.name) : object.id;
         // m_objects.emplace(key, std::move(object));
         m_objects.emplace(object.id, std::move(object));
@@ -198,13 +208,19 @@ TiledObjectGroup::TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidt
  * \brief Gets all objects in the group (const version).
  * \return A const reference to the map of objects keyed by ID.
  */
-std::map<std::string, TiledObjectGroup::Object> const& TiledObjectGroup::objects() const { return m_objects; }
+std::map<std::string, TiledObjectGroup::Object> const& TiledObjectGroup::objects() const
+{
+    return m_objects;
+}
 
 /**
  * \brief Gets all objects in the group (mutable version).
  * \return A mutable reference to the map of objects keyed by ID.
  */
-std::map<std::string, TiledObjectGroup::Object>& TiledObjectGroup::objects() { return m_objects; }
+std::map<std::string, TiledObjectGroup::Object>& TiledObjectGroup::objects()
+{
+    return m_objects;
+}
 
 /**
  * \brief Finds an object by name.
@@ -238,13 +254,18 @@ void TiledObjectGroup::render(Texture* io_texture)
  * \brief Gets the name of the object group.
  * \return The name if set, std::nullopt otherwise.
  */
-std::optional<std::string> TiledObjectGroup::name() const { return m_name; }
+std::optional<std::string> TiledObjectGroup::name() const
+{
+    return m_name;
+}
 
 /**
  * \brief Gets whether the object group is visible.
  * \return True if the object group should be rendered, false otherwise.
  */
-bool TiledObjectGroup::visible() const { return m_visible;
+bool TiledObjectGroup::visible() const
+{
+    return m_visible;
 }
 
 double TiledObjectGroup::tiledToWorldY(double in_y) const
