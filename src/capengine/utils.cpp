@@ -6,8 +6,12 @@
 #include <optional>
 #include <string_view>
 
-namespace CapEngine
-{
+namespace CapEngine {
+
+namespace {
+
+constexpr const char* kDebugEnvVar = "CAPENGINE_DEBUG";
+}
 
 //! Expands a Rectangle to fit another rectangle maintaining aspect ration.
 /**
@@ -111,4 +115,9 @@ std::optional<std::string> getEnv(std::string const& in_varName)
     return val == nullptr ? std::nullopt : std::make_optional(std::string{val});
 }
 
-} // namespace CapEngine
+bool isDebugEnv()
+{
+    return getEnv(kDebugEnvVar) != std::nullopt;
+}
+
+}  // namespace CapEngine

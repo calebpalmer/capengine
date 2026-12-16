@@ -996,6 +996,35 @@ void VideoManager::drawRect(Uint32 windowID, Rect rect, Colour fillColour)
     }
 }
 
+void VideoManager::drawRect(Texture* in_texture, Rect rect, Colour fillColour)
+{
+    CAP_THROW_ASSERT(in_texture != nullptr, "Texture is null");
+    uint32_t windowId = m_windowNamesToIds.at(mainWindowName);
+    SDL_Renderer* renderer = m_windows.at(windowId).m_renderer;
+    assert(renderer != nullptr);
+
+    Texture* oldTarget = SDL_GetRenderTarget(renderer);
+    assert(in_texture != nullptr);
+    auto result = SDL_SetRenderTarget(renderer, in_texture);
+    if (result != 0) {
+        BOOST_THROW_EXCEPTION(CapEngineException(SDL_GetError()));
+    }
+
+    Defer deferSetRenderTarget([renderer, oldTarget]() { SDL_SetRenderTarget(renderer, oldTarget); });
+
+    result = SDL_SetTextureBlendMode(in_texture, SDL_BLENDMODE_BLEND);
+    if (result != 0) {
+        BOOST_THROW_EXCEPTION(CapEngineException(SDL_GetError()));
+    }
+
+    result = SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    if (result != 0) {
+        BOOST_THROW_EXCEPTION(CapEngineException(SDL_GetError()));
+    }
+
+    this->drawRect(windowId, rect, fillColour);
+}
+
 int VideoManager::toScreenCoords(const Surface* surface, int y) const
 {
     CAP_THROW_NULL(surface, "surface is null");

@@ -23,8 +23,9 @@ namespace CapEngine {
  */
 class TiledMap final {
    public:
-    explicit TiledMap(const jsoncons::json& in_json, std::optional<std::filesystem::path> in_path = std::nullopt);
-    explicit TiledMap(const std::filesystem::path& in_mapPath);
+    explicit TiledMap(const jsoncons::json& in_json, std::optional<std::filesystem::path> in_path = std::nullopt,
+                      bool in_renderObjects = false);
+    explicit TiledMap(const std::filesystem::path& in_mapPath, bool in_renderObjects = false);
 
     [[nodiscard]] int tileHeight() const;
     [[nodiscard]] int tileWidth() const;
@@ -55,6 +56,7 @@ class TiledMap final {
     std::vector<std::unique_ptr<TiledTileset>> m_tilesets;  //!< All tilesets used by this map
     std::vector<TiledTileLayer> m_layers;                   //!< All tile layers in the map
     std::vector<TiledObjectGroup> m_objectGroups;           //!< All object groups in the map
+    bool m_renderObjects = false;                           //!< Render objects
 };
 }  // namespace CapEngine
 

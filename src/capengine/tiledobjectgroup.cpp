@@ -1,5 +1,7 @@
 #include "tiledobjectgroup.h"
 
+#include <boost/log/sources/severity_feature.hpp>
+#include <boost/log/trivial.hpp>
 #include <boost/range/adaptor/reversed.hpp>
 #include <boost/throw_exception.hpp>
 #include <optional>
@@ -8,6 +10,7 @@
 
 #include "CapEngineException.h"
 #include "captypes.h"
+#include "colour.h"
 #include "jsoncons/basic_json.hpp"
 #include "locator.h"
 #include "logging.h"
@@ -19,6 +22,20 @@ namespace CapEngine {
 namespace {
 
 constexpr char const* kObjectGroupVisiblePropertyName = "capengine-objectgroup-visible";
+
+// /**
+//  * \brief Renders a text object to a texture.
+//  * \param io_texture The texture to render to.
+//  * \param in_object The text object to render.
+//  */
+void renderObject(Texture* io_texture, const TiledObjectGroup::Object& in_object)
+{
+    auto& videoManager = Locator::getVideoManager();
+    Rect dstRect{static_cast<int>(in_object.x), static_cast<int>(in_object.y), static_cast<int>(in_object.width),
+                 static_cast<int>(in_object.height)};
+    Colour colour{0, 255, 0};
+    videoManager.drawRect(io_texture, dstRect, colour);
+}
 
 /**
  * \brief Renders a text object to a texture.
@@ -155,12 +172,13 @@ Rectangle TiledObjectGroup::Object::rect() const
  */
 TiledObjectGroup::TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidth, int in_mapHeight,
                                    std::vector<std::unique_ptr<TiledTileset>>& in_tilesets,
-                                   std::optional<std::filesystem::path> in_path)
+                                   std::optional<std::filesystem::path> in_path, bool in_renderObjects)
     : m_path(std::move(in_path)),
       m_mapWidth(in_mapWidth),
       m_mapHeight(in_mapHeight),
       m_texture(getNullTexturePtr()),
-      m_tilesets(in_tilesets)
+      m_tilesets(in_tilesets),
+      m_renderObjects(in_renderObjects)
 {
     m_id = in_data["id"].as_integer<int>();
     m_name = in_data.get_value_or<std::string>("name", "");
@@ -179,6 +197,11 @@ TiledObjectGroup::TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidt
     m_texture = Locator::getVideoManager().createTexturePtr(m_mapWidth, m_mapHeight, Colour{0, 0, 0, 0});
 
     for (auto&& object : m_objects) {
+        if (m_renderObjects) {
+            BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::debug) << "rendering object";
+            renderObject(m_texture.get(), object.second);
+        }
+
         if (object.second.text.has_value()) {
             renderText(m_texture.get(), object.second);
         }
@@ -195,7 +218,7 @@ TiledObjectGroup::TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidt
             if (property["name"].as_string() == kObjectGroupVisiblePropertyName) {
                 // if the object has the property "capengine-objectgroup-visible" set to false, we set the visible
                 // property to false
-                m_visible = property["value"].as_string_view() == "true";
+                m_visible = property["value"].as_bool();
             }
         }
     }

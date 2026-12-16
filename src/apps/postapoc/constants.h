@@ -7,7 +7,7 @@ constexpr int kLogicalWindowWidth = 320;
 constexpr int kLogicalWindowHeight = 180;
 
 // physics
-constexpr int kPlayerWalkVelocity = 50;
+constexpr int kPlayerWalkVelocity = 75;
 
 // sprites
 constexpr int kPlayerWidth = 16;

@@ -20,8 +20,8 @@ namespace CapEngine {
  * \param in_json The JSON representation of the map.
  * \param in_path Optional path to the map file for resolving relative paths.
  */
-TiledMap::TiledMap(const jsoncons::json& in_json, std::optional<std::filesystem::path> in_path)
-    : m_path(std::move(in_path)), m_texture(getNullTexturePtr())
+TiledMap::TiledMap(const jsoncons::json& in_json, std::optional<std::filesystem::path> in_path, bool in_renderObjects)
+    : m_path(std::move(in_path)), m_texture(getNullTexturePtr()), m_renderObjects(in_renderObjects)
 {
     this->loadJson(in_json);
 
@@ -35,7 +35,8 @@ TiledMap::TiledMap(const jsoncons::json& in_json, std::optional<std::filesystem:
  * \brief Constructs a TiledMap from a file path.
  * \param in_mapPath Path to the .tmj map file to load.
  */
-TiledMap::TiledMap(const std::filesystem::path& in_mapPath) : m_path(in_mapPath), m_texture(getNullTexturePtr())
+TiledMap::TiledMap(const std::filesystem::path& in_mapPath, bool in_renderObjects)
+    : m_path(in_mapPath), m_texture(getNullTexturePtr()), m_renderObjects(in_renderObjects)
 {
     std::ifstream t(in_mapPath, std::ios::in);
     std::string str((std::istreambuf_iterator<char>(t)), std::istreambuf_iterator<char>());
@@ -93,7 +94,8 @@ void TiledMap::loadJson(const jsoncons::json& in_json)
 
         if (i.at("type").as<std::string>() == "objectgroup") {
             BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::debug) << "Adding objectgroup to map";
-            m_objectGroups.emplace_back(i, m_tileWidth * m_width, m_tileHeight * m_height, m_tilesets, m_path);
+            m_objectGroups.emplace_back(i, m_tileWidth * m_width, m_tileHeight * m_height, m_tilesets, m_path,
+                                        m_renderObjects);
         }
     }
 }

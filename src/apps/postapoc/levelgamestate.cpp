@@ -14,6 +14,8 @@
 #include <capengine/tiledmap.h>
 #include <capengine/gameobject.h>
 #include <capengine/boxcollider.h>
+#include <capengine/tiledutils.h>
+#include <capengine/utils.h>
 
 #include <optional>
 #include <string_view>
@@ -67,7 +69,7 @@ LevelGameState::LevelGameState(uint32_t in_windowId, std::string in_mapPath) : m
         }
     }
 
-    m_map = std::make_unique<CapEngine::TiledMap>(mapPath);
+    m_map = std::make_unique<CapEngine::TiledMap>(mapPath, CapEngine::isDebugEnv());
 
     BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::debug) << "Writing rendered map to /tmp/map.png";
     m_map->render();
@@ -83,10 +85,14 @@ LevelGameState::LevelGameState(uint32_t in_windowId, std::string in_mapPath) : m
     // gameobjects
     m_player = makePlayer(*m_map);
 
-    // events
+    // subscriptions
+    // keyboard events
     m_keyboardEventConnection = CapEngine::Locator::getEventSubscriber().m_keyboardEventSignal.connect(
         [this](const PA::InputEvent& event) { m_inputController.handle(event); });
     m_inputController.enabled(true);
+    // game events
+    m_gameEventConnection = CapEngine::Locator::getEventSubscriber().m_gameEventSignal.connect(
+        [this](auto&& in_event) { this->handleGameEvent(in_event); });
 }
 
 void LevelGameState::update(double in_ms)
@@ -106,6 +112,7 @@ void LevelGameState::update(double in_ms)
     }
 
     // check map event triggers
+    CapEngine::publishTiledMapEvents(*m_map, m_player->boundingPolygon());
 }
 
 void LevelGameState::render()
@@ -141,6 +148,15 @@ void LevelGameState::render()
 
     assert(m_player != nullptr);
     m_player->render(m_camera, m_windowId);
+}
+
+void LevelGameState::handleGameEvent(const CapEngine::GameEvent& in_event)
+{
+    const auto* playerInputEvent = dynamic_cast<const CapEngine::TiledMapObjectEvent*>(&in_event);
+    if (playerInputEvent != nullptr) {
+        BOOST_LOG_SEV(CapEngine::log, boost::log::trivial::severity_level::debug)
+            << "Received game event in LevelGameState";
+    }
 }
 
 }  // namespace PA

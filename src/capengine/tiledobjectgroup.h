@@ -69,7 +69,8 @@ class TiledObjectGroup {
 
     explicit TiledObjectGroup(const jsoncons::json& in_data, int in_mapWidth, int in_mapHeight,
                               std::vector<std::unique_ptr<TiledTileset>>& in_tilesets,
-                              std::optional<std::filesystem::path> in_path = std::nullopt);
+                              std::optional<std::filesystem::path> in_path = std::nullopt,
+                              bool in_renderObjects = false);
 
     [[nodiscard]] std::optional<std::string> name() const;
     [[nodiscard]] bool visible() const;
@@ -92,6 +93,7 @@ class TiledObjectGroup {
     std::vector<std::unique_ptr<TiledTileset>>& m_tilesets; //!< Reference to the map's tilesets
     std::vector<TiledCustomProperty> m_properties;        //!< Custom properties of the object group
     bool m_visible = false;                               //!< Whether the object group is visible
+    bool m_renderObjects = false;                         //!< Whether the render objects or not
 };
 
 }  // namespace CapEngine

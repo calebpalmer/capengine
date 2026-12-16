@@ -23,6 +23,8 @@ class LevelGameState final : public CapEngine::GameState {
     void render() override;
     void update(double ms) override;
 
+    void handleGameEvent(const CapEngine::GameEvent& in_event);
+
    private:
     uint32_t m_windowId = 0;                     //!< ID of the window to render to
     std::unique_ptr<CapEngine::TiledMap> m_map;  //!< Tiled map containing game layout and assets
@@ -31,6 +33,7 @@ class LevelGameState final : public CapEngine::GameState {
     InputController m_inputController;
 
     boost::signals2::scoped_connection m_keyboardEventConnection;
+    boost::signals2::scoped_connection m_gameEventConnection;
 };
 
 }  // namespace PA

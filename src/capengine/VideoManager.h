@@ -144,6 +144,7 @@ class VideoManager final {
     void drawFillRect(Uint32 windowID, Rect rect, Colour fillColour);
     void drawFillRect(Texture* in_texture, Rect rect, Colour fillColour);
     void drawRect(Uint32 windowID, Rect rect, Colour fillColour);
+    void drawRect(Texture* in_texture, Rect rect, Colour fillColour);
 
     // utility
     int toScreenCoords(const Surface* surface, int y) const;

@@ -16,6 +16,7 @@ std::optional<SDL_Rect> clipRect(const SDL_Rect &srcRect,
                                  const SDL_Rect &dstRect);
 std::optional<SDL_Rect> intersectRects(const SDL_Rect &r1, const SDL_Rect &r2);
 std::optional<std::string> getEnv(std::string const& in_varName);
+bool isDebugEnv();
 
 } // namespace CapEngine
 
